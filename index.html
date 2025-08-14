@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browser API Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      padding: 20px;
+      max-width: 800px;
+      margin: auto;
+    }
+    h1 {
+      text-align: center;
+      color: #ff9800;
+    }
+    .section {
+      background: white;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+    input, button {
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #ff9800;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #e68900;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: #fafafa;
+      margin: 5px 0;
+      padding: 8px;
+      border: 1px solid #ddd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .delete {
+      background: red;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .delete:hover {
+      background: darkred;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📌 Browser API Dashboard</h1>
+
+  <!-- DOM Manipulation + Event Handling + Local Storage -->
+  <div class="section">
+    <h2>📝 Task Manager</h2>
+    <input type="text" id="taskInput" placeholder="Enter a task">
+    <button id="addTask">Add Task</button>
+    <ul id="taskList"></ul>
+  </div>
+
+  <!-- AJAX -->
+  <div class="section">
+    <h2>💡 Random Quote (Fetch API)</h2>
+    <p id="quote">Click below to load a quote...</p>
+    <button id="loadQuote">Load Quote</button>
+  </div>
+
+  <!-- Geolocation -->
+  <div class="section">
+    <h2>📍 Your Location</h2>
+    <p id="location">Click below to get your location...</p>
+    <button id="getLocation">Get Location</button>
+  </div>
+
+  <script>
+    // ====== Local Storage + DOM Manipulation ======
+    const taskInput = document.getElementById("taskInput");
+    const taskList = document.getElementById("taskList");
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    tasks.forEach(task => addTaskToDOM(task));
+
+    document.getElementById("addTask").addEventListener("click", () => {
+      const taskText = taskInput.value.trim();
+      if (taskText) {
+        tasks.push(taskText);
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+        addTaskToDOM(taskText);
+        taskInput.value = "";
+      }
+    });
+
+    function addTaskToDOM(taskText) {
+      const li = document.createElement("li");
+      li.textContent = taskText;
+
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "X";
+      delBtn.classList.add("delete");
+      delBtn.addEventListener("click", () => {
+        taskList.removeChild(li);
+        tasks = tasks.filter(t => t !== taskText);
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+      });
+
+      li.appendChild(delBtn);
+      taskList.appendChild(li);
+    }
+
+    // ====== Fetch API (AJAX) with fallback ======
+    document.getElementById("loadQuote").addEventListener("click", () => {
+      fetch("https://api.quotable.io/random")
+        .then(res => {
+          if (!res.ok) throw new Error("Network error");
+          return res.json();
+        })
+        .then(data => {
+          document.getElementById("quote").textContent = data.content;
+        })
+        .catch(() => {
+          // Fallback if API fails
+          const fallbackQuotes = [
+            "Keep going, you're doing great!",
+            "Code is like humor. When you have to explain it, it’s bad.",
+            "Experience is the name everyone gives to their mistakes."
+          ];
+          document.getElementById("quote").textContent = 
+            fallbackQuotes[Math.floor(Math.random() * fallbackQuotes.length)];
+        });
+    });
+
+    // ====== Geolocation with Reverse Geocoding ======
+    document.getElementById("getLocation").addEventListener("click", () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+
+            fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`)
+              .then(res => res.json())
+              .then(data => {
+                document.getElementById("location").textContent = data.display_name || "Address not found.";
+              })
+              .catch(() => {
+                document.getElementById("location").textContent = `Lat: ${lat}, Long: ${lon}`;
+              });
+          },
+          err => {
+            document.getElementById("location").textContent = "Location access denied.";
+          }
+        );
+      } else {
+        document.getElementById("location").textContent = "Geolocation not supported.";
+      }
+    });
+  </script>
+
+</body>
+</html>
